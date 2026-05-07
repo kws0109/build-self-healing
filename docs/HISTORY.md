@@ -192,3 +192,45 @@
 
 - `node:sqlite` 도입 결정의 부수효과: "외부 의존성 최소화"가 README 핵심 가치로 자리잡음
 - Mock CI의 4-게이트 순차 처리는 spec §3 Build 게이트 모델을 1:1 매핑 — 실 게임 엔진 빌드의 재현성 시그널
+
+---
+
+## 2026-05-09 (Day 3): Bisect Engine (결정론)
+
+### 한 일 (What)
+
+- 결정론적 이진탐색 엔진 (`src/engine/bisect.ts`) — 단조성 가정 + LLM `priorities` 단축
+- 단축 로직: 1순위 후보가 bad이면 직전 커밋 1회만 추가 검증, good이면 즉시 결정. 1순위 fallback 시 정상 이진탐색 진입
+- Bisect 단위 테스트 3건 (TDD): basic 4 CL → c2 범인, priorities hit, priorities miss → fallback
+- Case 2 e2e: 4 CL 중 c2 범인을 `MockCIProvider` 기반 isBad 콜백으로 식별 (3회 빌드 이내)
+
+### 막힌 것 (Blockers)
+
+- 없음. 사전에 우려한 보안 훅 (literal `exec(` 패턴) 은 Day 3 코드에 등장하지 않아 충돌 0건
+- TDD red→green 흐름이 깨끗했음 — 테스트 파일 먼저 작성 시 import 미해결로 즉시 fail, 구현 후 3/3 pass
+
+### 결정 (Decisions)
+
+| 결정 | 채택 | 대안 | 채택 근거 |
+|---|---|---|---|
+| Bisect 단축 흐름 | priorities hit→이진탐색 fallback | LLM 결과 그대로 신뢰 | LLM 오답 시에도 결정론적으로 수렴 (Case 4 차별 포인트) |
+| 단조성 위반 처리 | 호출측 책임 (현재는 단조성 가정만 명시) | 자동 감지·롤백 | YAGNI — flaky 분류는 별도 카테고리에서 처리 (Day 5 예정) |
+| isBad 콜백 시그니처 | `(sha) => Promise<boolean>` | `(sha) => Promise<BuildStatus>` | bisect 본질은 binary signal — CI 어댑터 디테일은 호출측이 캡슐화 |
+
+### 측정 (Numbers)
+
+- 전체 테스트: **19/19 통과** (Day 1 5 + Day 2 10 + Day 3 4)
+- Day 3 신규 테스트: 4건 (bisect 단위 3 + e2e Case 2 1)
+- bisect 빌드 횟수: log₂(N), 4 CL ≤3회. priorities hit ≤2회 (1순위 + 직전 검증)
+- Day 3 LOC: 약 130줄 추가 (`bisect.ts` 56 + 테스트 2개)
+- 커밋: 3개 (Task 3.1 ~ 3.3)
+
+### 다음 (Next)
+
+- Day 4: LLM #1·#2 통합 — Anthropic 클라이언트 + Failure Classifier (Haiku) + Cause Inferer (Sonnet) + 프롬프트 캐시. Cause Inferer 가 반환하는 likelihood 정렬 후보가 Day 3 bisect의 `priorities` 입력으로 연결됨.
+
+### 참고 (Refs)
+
+- 단조성 정의: "범인 이후 커밋은 모두 bad". 비결정 빌드는 flaky 카테고리로 우회 (현재는 호출측 책임)
+- Case 2 e2e 의 빌드 횟수 상한 3회는 log₂(4) = 2 + 안전 마진 1회. priorities 입력 시 더 줄어들 여지 있음
+- 파일: `src/engine/bisect.ts`, `tests/engine/bisect.test.ts`, `tests/e2e/case2-bisect.test.ts`
