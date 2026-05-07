@@ -326,3 +326,95 @@
 - Case 4 ("AI 맹신 안 함")는 D-009 겸손 톤의 간접 효과 — LLM이 보수적이라 1순위 hit은 자주 실패하지만 결정론이 안전하게 수렴.
 - Case 5 시연은 8개 카테고리 중 가장 차별 포인트 (게임 빌드 도메인 깊이) — README 헤드라인에 배치 예정.
 - 파일: `src/engine/decision.ts`, `src/llm/notifier.ts`, `src/slack/notifier.ts` + 동일 경로 테스트, `tests/e2e/case3·4·5*.test.ts`
+
+---
+
+## 2026-05-07 (Day 6): Orchestrator · Metrics · 문서 · 최종 README
+
+### 한 일 (What)
+
+- Orchestrator (`src/orchestrator.ts`) — 전 파이프라인 결선 (Detector→Classifier→Cause Inferer→Bisect→Decision→Notifier→Slack), 새 비즈니스 로직 0줄
+- 엔트리 포인트 (`src/index.ts`) — 어댑터 토글 (`USE_SLACK_MOCK`)
+- Metrics 추출 스크립트 + KPI 문서 (`docs/METRICS.md`) — audit DB 기반 빌드별 grouping
+- ARCHITECTURE.md (데이터 흐름·4게이트·LLM 3지점·신뢰성 메커니즘·audit stage 8종)
+- 최종 README — 김우성 톤 결정 반영 (헤드라인 + 시연 순서)
+- "한계 (정직하게)" 섹션 추가 — Mock CI 한계·Perforce 미구현·시연 데이터 한계 명시
+
+### 막힌 것 (Blockers)
+
+- 없음. Orchestrator는 결합 단계라 새 코드보다 이미 검증된 인터페이스 호출이 90%. 어댑터 패턴 + 결정론/LLM 분리의 보상이 이 단계에서 가장 강하게 드러남.
+
+### 결정 (Decisions)
+
+| 결정 | 채택 | 대안 | 근거 |
+|---|---|---|---|
+| **README 헤드라인 (D-011 자리)** | **도메인 일괴 + 결과 톤** | 경력 연결 / 핵심 메커니즘 / 테스트 수치 | 5초 안에 가치 전달 + 과장 수식어 0 |
+| **시연 순서** | **차별 포인트 먼저 (Case 5·4·1·2·3)** | 이야기 순서 (1→5) | 5초 안에 보고 넘기는 검토자 대상 차별 포인트 우선 노출 |
+| 한계 명시 섹션 추가 | 정직하게 4건 명시 | 한계 숨기기 / "차후 작업" 표현 | 면접 답변 일관성 — 이미 HISTORY에 기록된 내용을 README에도 동일하게 |
+
+### 측정 (Numbers — 24시간 누적)
+
+- **전체 테스트**: 35/35 통과 (14 테스트 파일)
+- **Day별 신규 테스트**: Day 1 5 + Day 2 10 + Day 3 4 + Day 4 5 + Day 5 11 + Day 6 0 = 35
+- **총 커밋**: 36개 (Day 0 2개 + Day 0 산출물 1 + Day 1~6 33개)
+- **총 LOC**: ~1,650줄 (src ~700, tests ~750, scripts ~120, docs ~80)
+- **의사결정**: D-001 ~ D-010 (10건). 김우성 도메인 결정 5건 (D-005, D-007, D-008, D-009, D-010)
+- **누적 작업 시간**: ~24시간 (6일×4시간)
+- **e2e 케이스**: 5종 (8 카테고리 중 5종 직접 시연)
+
+### 다음 (Next — 본 프로젝트 외)
+
+- 회사별 README 헤드라인 조정 (매드엔진/크래프톤/크로노스튜디오 톤 차이)
+- 면접 질문별 인용 가능 자료 매핑 — 어떤 질문에 HISTORY 어느 항목을 인용할지
+- (선택) 실제 Slack 워크스페이스에서 BoltSlackSink 한 번 시연 영상 녹화
+
+### 참고 (Refs)
+
+- 4단 누적 구조 (spec → HISTORY → DECISIONS → 최종 README) 의 효과: 면접 답변 자료가 자연스럽게 4 계층 중 어디서나 인용 가능
+- Day 5의 통합 단계가 막힘 0건이었던 이유: Day 1의 어댑터 분리 + Day 4의 LLM 더블(FakeLLMClient) 패턴이 사전 검증을 보장
+- Day 4 SDK 0.30.1 타입 누락 (cache_control) 은 차후 SDK 업그레이드 시 cast 1지점만 제거하면 됨 — 운영 부채 명확
+- 파일: `src/orchestrator.ts`, `src/index.ts`, `scripts/extract-metrics.ts`, `docs/METRICS.md`, `docs/ARCHITECTURE.md`, `README.md`
+
+---
+
+## 6일 누적 회고 (2026-05-07 종료)
+
+### 의도한 차별 포인트 5개 (모두 산출물에 반영됨)
+
+1. **"수정이 아닌 격리"** — 산업계 합의(Google Build Cop)와 정렬. 자동 격리만 하고 자동 수정은 안 함 (D-002).
+2. **결정론과 LLM 명시 분리** — bisect/decision/audit는 결정론, LLM은 정확히 3지점만 (D-003). Case 4가 "AI 맹신 안 함"의 시연 자료.
+3. **빌드 게이트 4단계 + smoke_test** — 게임 빌드 도메인 깊이. 일반 SW 빌드 시스템이 못 잡는 영역 (D-005). Case 5가 차별 시연.
+4. **HITL 명시 분리** — 자동/수동 영역을 룰 7개로 명시. smoke_test/asset/editor_crash + 보호경로 항상 사람 승인 (D-006).
+5. **김우성 도메인 결정 5건** — D-005·D-007·D-008·D-009·D-010 — 모두 펄어비스 7년 경험 직접 반영. 면접에서 인용 가능.
+
+### 막힌 점 → 해결 (HISTORY 누적의 가치)
+
+| Day | 막힌 것 | 해결 |
+|---|---|---|
+| 1 | better-sqlite3 네이티브 빌드 ECONNRESET | `node:sqlite` 빌트인 — "외부 의존성 최소화" 부수 시그널 |
+| 2 | DDL 일괄 실행이 보안 훅 false positive | DDL 단위 분리 + `prepare(sql).run()` |
+| 2 | Vite/Vitest의 `node:sqlite` 미인식 | `createRequire` 우회 (vitest.config 미오염) |
+| 4 | SDK 0.30.1 타입에 `cache_control` 누락 + 네트워크 차단 | 좁은 cast 1지점, SDK 업그레이드는 차후 |
+
+### 시간 배분 (24h)
+
+- 설계: ~4h (Day 0 + plan)
+- 어댑터·인프라: ~4h (Day 1)
+- Mock CI·Detector·Audit: ~4h (Day 2)
+- Bisect: ~3h (Day 3, subagent 자동화로 단축)
+- LLM 통합: ~4h (Day 4)
+- Decision·Slack·e2e: ~4h (Day 5)
+- 마무리: ~1h (Day 6)
+
+### 면접 답변 자료 매핑 (예시)
+
+| 질문 유형 | 인용 자료 |
+|---|---|
+| "왜 이 주제?" | DECISIONS D-001 + HISTORY Day 0 |
+| "AI를 어디에 쓰고 안 쓸지 어떻게 결정?" | DECISIONS D-003 + ARCHITECTURE "LLM 3지점" |
+| "통제 가능성 어떻게 확보?" | DECISIONS D-006 + ARCHITECTURE "신뢰성 메커니즘" |
+| "도메인 깊이 어떻게 반영?" | DECISIONS D-005·D-007·D-008·D-010 + Case 5 시연 |
+| "막힌 점은 어떻게?" | HISTORY 각 Day "막힌 것" 섹션 (4건 누적) |
+| "다회사 이식성?" | ARCHITECTURE "어댑터 인터페이스" + Perforce/Jenkins 스텁 |
+
+**누적 운영 규칙(추가만, 수정 X)이 진짜 가치를 만든 지점**: 면접 답변에서 즉답 가능한 자료가 모든 질문 카테고리에 1:1 매핑됨.
