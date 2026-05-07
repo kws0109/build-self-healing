@@ -102,3 +102,50 @@
 
 - 산업 용어: Unreal "boot failure", "cook failure" / Unity "PlayMode test failure" / 일반 "smoke test failure"
 - 핵심 통찰: **"Build success ≠ Shippable"** 은 게임 산업 고유 사실. 일반 SW 빌드 시스템은 이 영역을 처리 못 함.
+
+---
+
+## 2026-05-07 (Day 1): 스켈레톤 + 어댑터 인터페이스 + 보호 경로 + 시드 데모 레포
+
+### 한 일 (What)
+
+- 프로젝트 셋업 (Node 22 → 24, TypeScript ESM, Vitest, dotenv)
+- 공통 타입 정의 (`FailureType`, `BuildGate`, `Commit`, `BuildStatus` 등 11종)
+- `git-shell` 헬퍼 (spawnSync 배열 인자 — 셸 미경유)
+- `VCSProvider` 인터페이스 + `GitVCSProvider` 구현 (TDD, 3 테스트 통과)
+- `CIProvider` 인터페이스 + Perforce/Jenkins 스텁 (확장 포인트 명시)
+- **보호 경로 정책 — 도메인 경로 17개 (D-007)**: 김우성 결정으로 빌드/배포 스크립트, Unreal 엔진 핵심, 라이브 운영 데이터 3 카테고리 추가
+- 데모 레포 시드 스크립트 (5 케이스 baseline + 시드 커밋 13개)
+
+### 막힌 것 (Blockers)
+
+- `better-sqlite3` 네이티브 빌드가 ECONNRESET (Node header 다운로드 실패) → **Node 24 빌트인 `node:sqlite`로 교체**. 추가 의존성·셋업 시간 0. Day 2에서 `audit/db.ts` 작성 시 `node:sqlite` 사용 예정.
+- LF/CRLF 변환 경고 다수 (Windows 환경) — 무해, 무시.
+
+### 결정 (Decisions)
+
+| 결정 | 채택 | 대안 | 채택 근거 |
+|---|---|---|---|
+| 외부 프로세스 호출 | spawnSync 배열 인자 | execSync 셸 문자열 | 셸 미경유로 명령어 주입 차단, Windows 호환, 보안 훅 통과 |
+| SQLite | `node:sqlite` 빌트인 | `better-sqlite3` | 네이티브 빌드 실패 회피 + "외부 의존성 최소화" 시그널 |
+| 빌드 도구 | tsx + tsc | ts-node, esbuild 단독 | tsx가 ESM 친화 + dotenv 자동 로드 |
+| 테스트 러너 | Vitest | Jest, node:test | ESM 친화 + 빠른 피드백 |
+| Glob 매처 | 자체 정규식 변환 | `minimatch` 의존 | 의존성 최소화 |
+| 보호 경로 (D-007) | 일반 4개 + 도메인 13개 | 일반 패턴만 | 펄어비스 7년 경험 = 진정성 시그널 |
+
+### 측정 (Numbers)
+
+- 테스트: 5건 통과 (vcs 3 + policy 2)
+- 시드된 데모 커밋: 13개 (baseline + case1×2 + case2×4 + case3 + case4×3 + case5×2)
+- LOC: 약 350줄 (src + tests + scripts)
+- 커밋: 7개 (Task 1.1 ~ 1.7)
+- 의사결정 추가: D-007
+
+### 다음 (Next)
+
+- Day 2: Mock CI 러너 (4-게이트 시뮬레이션) + Audit DB(`node:sqlite`) + Failure Detector + 단순 revert (Case 1 e2e)
+
+### 참고 (Refs)
+
+- 데모 레포: `build-self-healing/demo-repo/` (gitignored, `npm run demo:seed`로 재생성)
+- D-007 도메인 경로 분류 기준: "잘못된 자동 revert가 깨진 빌드보다 비싸지는가?"
