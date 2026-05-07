@@ -1,0 +1,45 @@
+# Build Self-Healing System — 보호 경로 정책
+#
+# always_human_approval: 이 경로 변경이 포함된 CL은 분류·신뢰도와 무관하게
+#   항상 사람 승인 단계를 거친다. 자동 revert 금지.
+# auto_revert_allowed: 자동 revert가 허용되는 화이트리스트 (정보용).
+#
+# 패턴 문법: glob (** = 모든 깊이, * = 한 세그먼트)
+#
+# 작성 근거: 김우성 (펄어비스 7년 — 검은사막/검은사막 모바일/붉은사막 빌드 매니저 지원).
+# 분류 기준: "잘못된 자동 revert가 깨진 빌드보다 비싸지는가?"
+#   - 빌드/배포 스크립트: revert 자체가 다음 빌드의 작동을 보장하지 못함
+#   - 엔진 핵심: 변경 파급이 cook → boot → smoke 게이트 전체로 전파
+#   - 라이브 운영 데이터: 빌드는 그린이지만 운영 트래픽에서 사고
+
+always_human_approval:
+  # --- 일반 인프라 ---
+  - "main/**"
+  - "infra/**"
+  - "Build/**"
+  - ".github/**"
+
+  # --- 빌드/배포 스크립트 (revert 시 다음 빌드 자체가 위험) ---
+  - "BuildScripts/**"
+  - "Cooked/**"
+  - "**/*.gradle"
+  - "build.bat"
+  - "build.sh"
+  - "Jenkinsfile"
+
+  # --- Unreal 엔진 핵심 (cook/boot/smoke 게이트 전체 영향) ---
+  - "Source/*Game/**"        # 게임 핵심 모듈 (예: Source/MyGame/, Source/MMOClient/)
+  - "Source/*Editor/**"      # 에디터 모듈 (변경 시 cook 단계 크래시 가능)
+  - "Plugins/**"             # 엔진 플러그인 (서드파티 포함 — false positive 감수)
+  - "Config/Default*.ini"    # 엔진 기본 설정 (DefaultEngine.ini, DefaultGame.ini)
+
+  # --- 라이브 운영용 데이터 (빌드 그린이지만 운영 사고 위험) ---
+  - "Config/Live*.ini"       # 라이브 서버 설정
+  - "migrations/**"          # DB 스키마 마이그레이션
+  - "ServerData/**"          # 서버 정적 데이터
+  - "GameServer/Schema/**"   # 서버 스키마 정의
+
+auto_revert_allowed:
+  - "src/**"
+  - "Content/**"
+  - "Source/Tests/**"        # 테스트 코드 변경은 자동 revert 가능
