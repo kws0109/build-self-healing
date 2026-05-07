@@ -53,8 +53,8 @@ npm run metrics            # KPI JSON 출력
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | 의사결정 10건 (D-001 ~ D-010, 김우성 도메인 결정 5건 포함) |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 데이터 흐름·4게이트·LLM 3지점·신뢰성 메커니즘 |
 | [`docs/METRICS.md`](docs/METRICS.md) | KPI 정의·추출 방법·시연 결과 |
-| 설계 스펙 | `../docs/superpowers/specs/2026-05-06-build-self-healing-design.md` |
-| 구현 계획 | `../docs/superpowers/plans/2026-05-06-build-self-healing-implementation.md` |
+| [`docs/SPEC.md`](docs/SPEC.md) | 설계 스펙 (Day 0 작성, 12 섹션) |
+| [`docs/PLAN.md`](docs/PLAN.md) | 구현 계획 (Day 0 작성, 6 Day × Task 분해) |
 
 ## 채용 공고 정합성 — 매드엔진 AI 기술 센터 (AX팀)
 
