@@ -51,4 +51,18 @@ describe('GitVCSProvider', () => {
     expect(provider.isPathProtected('infra/db.ts', rules)).toBe(true);
     expect(provider.isPathProtected('src/foo.ts', rules)).toBe(false);
   });
+
+  it('createRevertPR: 새 브랜치 생성 + revert 커밋', async () => {
+    const provider = new GitVCSProvider(repoDir);
+    const head = gitOrThrow(repoDir, ['rev-parse', 'HEAD']).trim();
+    const pr = await provider.createRevertPR(head, {
+      title: 'Revert', body: 'auto', branch: 'auto/revert-c3',
+    });
+    expect(pr.branch).toBe('auto/revert-c3');
+    expect(pr.url).toContain('local-revert://');
+    const branches = gitOrThrow(repoDir, ['branch', '--list', 'auto/revert-c3']).trim();
+    expect(branches).toContain('auto/revert-c3');
+    const last = gitOrThrow(repoDir, ['log', '-1', '--format=%s']).trim();
+    expect(last.toLowerCase()).toContain('revert');
+  });
 });
