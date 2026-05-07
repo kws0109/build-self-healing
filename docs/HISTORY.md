@@ -280,3 +280,49 @@
 - D-008 (Classifier few-shot) 와 D-009 (Cause Inferer calibration) 는 모두 김우성 도메인 결정. 면접 답변에서 직접 인용 가능.
 - 캐시 최소 prefix 인지는 면접 답변에서 "왜 적용했나?" 질문에 정직한 답이 됨 → "현재 프롬프트는 미달이지만 일관성·확장 대비"
 - 파일: `src/llm/client.ts`, `src/llm/classifier.ts`, `src/llm/cause-inferer.ts` + 동일 경로 테스트
+
+---
+
+## 2026-05-07 (Day 5): Decision Engine + Slack HITL + Cases 3·4·5
+
+### 한 일 (What)
+
+- Decision Engine — 7 룰 우선순위 (env→ignore, flaky→retry, confidence<0.5→approval, smoke/asset/editor_crash→approval, 보호경로→approval, bisect 결과→approval, 단일 CL+likelihood≥0.8→auto_revert)
+- LLM #3 메시지 작성기 (`composeNotification`, Sonnet 4.6) + **김우성 결정 톤 (D-010, 1줄 헤더 + 해시태그)**
+- Slack Notifier — `StdoutSlackSink` (모킹) + `BoltSlackSink` (실 Slack 토글, `USE_SLACK_MOCK` env)
+- Case 3 e2e: flaky 분류 → retry (알림 X)
+- Case 4 e2e: LLM 추측 c3 hit 실패 → 정상 이진탐색이 c2 식별 ("AI 맹신 안 함" 시연)
+- Case 5 e2e: boot 게이트 실패 → smoke_test 분류 → request_approval → Slack 메시지(D-010 톤) + 승인 콜백
+
+### 막힌 것 (Blockers)
+
+- 없음. Day 4의 LLM 클라이언트·분류기·추론기 + Day 3의 bisect가 모두 결합되는 단계라 인터페이스 호환성이 사전에 검증되어 있었음 (각 단계 unit 테스트의 효과).
+
+### 결정 (Decisions)
+
+| 결정 | 채택 | 대안 | 근거 |
+|---|---|---|---|
+| 룰 우선순위 | env → flaky → confidence → 카테고리 → 보호경로 → bisect → 단일CL | 단순 매트릭스 | short-circuit 순서 = 디버깅 친화. 가장 빠르게 종료되는 케이스부터 위에서 아래로 한 번 읽기 가능 |
+| Slack 토글 | env var `USE_SLACK_MOCK` | 빌드 플래그 | 데모 시 실시간 토글 가능, 영상 녹화 흐름 단순 |
+| **Slack 톤 (D-010)** | **1줄 헤더 + 해시태그 4종** | mrkdwn 굵은체 / 1줄 요약 / 일반 한국어 | 새벽 3시 5초 룰 + Slack 검색 필터링 + 자동 메트릭 추출 |
+| 상태태그 결정 | 결정론적 분류 (Decision.action 기반) | LLM이 태그까지 결정 | 자동 파싱·집계 보장. LLM은 본문만 |
+
+### 측정 (Numbers)
+
+- 전체 테스트: **35/35 통과** (Day 1 5 + Day 2 10 + Day 3 4 + Day 4 5 + Day 5 11)
+- Day 5 신규 테스트: 11건 (decision 8 + e2e 3)
+- 커밋: 6개 (Task 5.1 ~ 5.5 + 본 항목 5.6)
+- 의사결정 추가: D-010
+- e2e 누적: 5종 (Case 1·2·3·4·5)
+- 실패 카테고리 커버리지: compile (auto), compile 다중 CL (bisect), flaky (retry), compile + LLM 오답 (결정론 수렴), smoke_test (사람 승인) — 8 카테고리 중 5종 직접 시연
+
+### 다음 (Next)
+
+- Day 6: Orchestrator (전 파이프라인 결선) + Metrics 추출 + ARCHITECTURE.md + 최종 README + (선택) Loom 시연 영상
+
+### 참고 (Refs)
+
+- D-010 (Slack 톤) 은 김우성 빌드 매니저 협업 경험 기반. 면접에서 "운영 측면 고려 어떻게?" 질문에 직접 답이 됨 — Slack 검색 필터링·자동 집계·새벽 3시 가독성.
+- Case 4 ("AI 맹신 안 함")는 D-009 겸손 톤의 간접 효과 — LLM이 보수적이라 1순위 hit은 자주 실패하지만 결정론이 안전하게 수렴.
+- Case 5 시연은 8개 카테고리 중 가장 차별 포인트 (게임 빌드 도메인 깊이) — README 헤드라인에 배치 예정.
+- 파일: `src/engine/decision.ts`, `src/llm/notifier.ts`, `src/slack/notifier.ts` + 동일 경로 테스트, `tests/e2e/case3·4·5*.test.ts`
