@@ -234,3 +234,49 @@
 - 단조성 정의: "범인 이후 커밋은 모두 bad". 비결정 빌드는 flaky 카테고리로 우회 (현재는 호출측 책임)
 - Case 2 e2e 의 빌드 횟수 상한 3회는 log₂(4) = 2 + 안전 마진 1회. priorities 입력 시 더 줄어들 여지 있음
 - 파일: `src/engine/bisect.ts`, `tests/engine/bisect.test.ts`, `tests/e2e/case2-bisect.test.ts`
+
+---
+
+## 2026-05-07 (Day 4): LLM 통합 (Classifier + Cause Inferer + 도메인 톤)
+
+### 한 일 (What)
+
+- Anthropic 클라이언트 (Haiku 4.5 분류 + Sonnet 4.6 추론 + ephemeral prompt cache)
+- Failure Classifier (LLM #1) — 8개 카테고리 + **도메인 예시 2개 (D-008, 김우성 결정)**
+- Cause Inferer (LLM #2) — likelihood 내림차순 정렬 + **겸손 톤 calibration (D-009, 김우성 결정)**
+- FakeLLMClient 결정론 더블로 모든 단위 테스트 외부 호출 0건
+
+### 막힌 것 (Blockers)
+
+- **SDK 0.30.1의 TypeScript 타입에 `cache_control` / `cache_*_tokens` 누락**. 런타임 API는 0.27.0부터 prompt caching 지원이라 동작에는 문제 없음. SDK 업그레이드(`npm install @anthropic-ai/sdk@latest`)는 **네트워크 차단 (ECONNRESET)** 으로 실패 → 좁은 type cast 1지점으로 우회. SDK 업그레이드는 차후 작업.
+- **Haiku 4.5 캐시 최소 prefix는 4096 토큰**. 분류 시스템 프롬프트(도메인 예시 포함)는 ~330 토큰 → 분류 호출에서 cache hit 안 됨을 인지하고 적용 (Sonnet 일관성 + 향후 프롬프트 확장 대비).
+
+### 결정 (Decisions)
+
+| 결정 | 채택 | 대안 | 근거 |
+|---|---|---|---|
+| 모델 분리 | Haiku 분류 / Sonnet 추론 | 단일 Sonnet | 비용·지연 분리 (분류는 빈도 ↑) |
+| 프롬프트 위치 | system 안 (캐시 대상) | user 안 | system은 prefix-match 캐시 → 재사용 시 비용 ~0.1× |
+| 응답 파싱 | regex로 JSON 블록 추출 | response_format JSON 모드 | SDK 호환성 + 테스트 단순화 |
+| **Classifier 톤 (D-008)** | **도메인 예시 2개 (few-shot)** | 카테고리 정의만 / 한 줄 힌트 | 김우성 펄어비스 7년 경험 — `PrimaryAssetId invalid` (cook→editor_crash), `LoadObject failed sprite` (boot→smoke_test) |
+| **Cause Inferer 톤 (D-009)** | **겸손 — "확신 없으면 0.5 이하"** | 적극 톤 / 중립 | 시스템 전반 0.5 임계값 일관성 + Case 4 (LLM 뒤집기) 시연 적합 |
+| SDK 타입 우회 | type cast 1지점 | SDK 업그레이드 | 네트워크 차단 → 차후 작업으로 미룸 |
+
+### 측정 (Numbers)
+
+- 전체 테스트: **24/24 통과** (Day 1 5 + Day 2 10 + Day 3 4 + Day 4 5)
+- Day 4 신규 테스트: 5건 (classifier 3 + cause-inferer 2)
+- 의사결정 추가: D-008, D-009
+- 호출 단가 추정: 분류 ~$0.0005/회 (Haiku), 추론 ~$0.005/회 (Sonnet)
+- 시스템 프롬프트 길이: 분류 ~1100자 (~330 토큰, 캐시 미달), 추론 ~700자 (~210 토큰, 캐시 미달)
+
+### 다음 (Next)
+
+- Day 5: Decision Engine (룰) + Slack Notifier (LLM #3 + Stdout 모킹) + Cases 3·4·5 e2e
+- Day 5의 Decision Engine은 본 Day의 0.5 confidence 임계값을 그대로 사용 → 시스템 일관성
+
+### 참고 (Refs)
+
+- D-008 (Classifier few-shot) 와 D-009 (Cause Inferer calibration) 는 모두 김우성 도메인 결정. 면접 답변에서 직접 인용 가능.
+- 캐시 최소 prefix 인지는 면접 답변에서 "왜 적용했나?" 질문에 정직한 답이 됨 → "현재 프롬프트는 미달이지만 일관성·확장 대비"
+- 파일: `src/llm/client.ts`, `src/llm/classifier.ts`, `src/llm/cause-inferer.ts` + 동일 경로 테스트
