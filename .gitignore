@@ -6,3 +6,6 @@ audit.db-*
 .env
 .env.local
 *.log
+
+# 회사별 자기소개서 (지원 자료, public repo에 올리지 않음)
+docs/COVER-LETTER-*.md

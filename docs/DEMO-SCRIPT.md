@@ -1,6 +1,6 @@
 # 시연 영상 스크립트 (Loom 5분 권장)
 
-> Build Self-Healing System 매드엔진 지원용 시연 자료. 그대로 따라 녹화.
+> Build Self-Healing System 지원사 제출용 시연 자료. 그대로 따라 녹화.
 > Loom 무료 플랜으로 충분 (5분 이내). 완성 영상은 README 상단·지원서 첨부.
 
 ## 사전 준비 (영상 녹화 전 1회)
@@ -25,7 +25,7 @@ npm test                                         # 35/35 통과 확인 (녹화 �
 **화면**: README 상단 (헤드라인)
 
 **대본 (한국어)**:
-> "안녕하세요, 김우성입니다. 매드엔진 AI 기술 센터 AX팀 지원하면서 만든 Build Self-Healing System 시연하겠습니다.
+> "안녕하세요, 김우성입니다. AX팀 지원하면서 만든 Build Self-Healing System 시연하겠습니다.
 >
 > 한 줄로 말하면, **게임 빌드 실패가 났을 때 원인 ChangeList를 자동으로 격리(revert)하는 AI 에이전트**입니다.
 >
@@ -79,7 +79,7 @@ npx vitest run tests/e2e/case4-llm-overruled.test.ts
 **대본 (이어서)**:
 > "이 케이스가 가능한 이유는 LLM의 `priorities` 출력이 단축 힌트일 뿐, 최종 결정 권한은 결정론적 이진탐색이 갖기 때문입니다.
 >
-> AI를 어디에 안 쓸지 명시하는 게 — 매드엔진 공고의 '권한·신뢰성·통제 가능성'에 직접 대응합니다."
+> AI를 어디에 안 쓸지 명시하는 게 — 지원사 공고의 '권한·신뢰성·통제 가능성'에 직접 대응합니다."
 
 **화면 전환** (선택): `docs/DECISIONS.md` 열어서 `D-003` 보여주기 — "LLM을 3지점에만 한정한 이유".
 
@@ -121,7 +121,7 @@ npx vitest run tests/e2e/case4-llm-overruled.test.ts
 **화면**: 터미널
 
 **대본**:
-> "마지막은 운영 측면. 매드엔진 공고의 '정착(adoption) > 체험' 키워드 직접 대응."
+> "마지막은 운영 측면. 지원사 공고의 '정착(adoption) > 체험' 키워드 직접 대응."
 
 **명령어**:
 ```bash
@@ -176,7 +176,7 @@ npm run metrics
    ```markdown
    > 📹 5분 시연 영상: [Loom 링크]
    ```
-3. 매드엔진 지원서에 영상 URL + GitHub URL 둘 다 첨부
+3. 지원서에 영상 URL + GitHub URL 둘 다 첨부
 
 ## 녹화 팁
 
@@ -193,6 +193,6 @@ npm run metrics
 - Chapter 2~3 → 4분 (Case 5·4 + Case 1·2·3 추가)
 - Chapter 4 → 4분 (코드 워크스루 — orchestrator·decision·classifier)
 - Chapter 5 → 4분 (HISTORY 4건 막힌 점 + DECISIONS 10건 의사결정 + KPI)
-- Chapter 6 → 2분 (한계 + 향후 작업 + 매드엔진 평가축 매핑)
+- Chapter 6 → 2분 (한계 + 향후 작업 + 지원사 평가축 매핑)
 
-15분 버전은 매드엔진 면접 1차 통과 후 2차 면접 준비용으로도 활용 가능.
+15분 버전은 면접 1차 통과 후 2차 면접 준비용으로도 활용 가능.
